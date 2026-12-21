@@ -23,6 +23,8 @@ textarea{resize:vertical;min-height:80px}
 small{font-family:Nunito,system-ui,sans-serif;font-size:14px}
 .wrap{max-width:420px;margin:auto;position:relative;z-index:2}
 .center{text-align:center}
+#stateCard{padding-top:10vh}
+#stateCard p{margin:18px 0}
 .deco{position:fixed;pointer-events:none;z-index:1}
 .deco-tl{top:-10px;left:-10px;width:70px;transform-origin:top left;animation:swing 7s ease-in-out infinite}
 .deco-tr{top:-4px;right:4px;width:80px;transform-origin:top;animation:swing 6s ease-in-out infinite;transform:scaleX(-1)}
@@ -81,6 +83,7 @@ small{font-family:Nunito,system-ui,sans-serif;font-size:14px}
 .preview-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
 .preview-item{position:relative;width:90px;height:90px;border-radius:8px;overflow:hidden;background:#3a241c14}
 .preview-item img,.preview-item video{width:100%;height:100%;object-fit:cover}
+.preview-item audio{width:100%;height:100%}
 .preview-item .rm{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border-radius:50%;background:var(--berry);color:#fff;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
 .mod-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px;flex-wrap:wrap}
 .mod-head h2{margin:0}
@@ -88,7 +91,7 @@ small{font-family:Nunito,system-ui,sans-serif;font-size:14px}
 .mod-tools span{font-size:13px;color:var(--cream)}
 .mod-card{background:var(--cream);color:var(--ink);border-radius:14px;padding:15px;margin:0 0 14px;box-shadow:0 10px 24px #0005}
 .mod-meta{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;font:14px Nunito,system-ui,sans-serif;margin-bottom:10px}
-.mod-meta strong{width:100%;font-size:16px}
+.mod-meta strong{width:100%;font-size:16px;overflow-wrap:anywhere;white-space:pre-wrap}
 .mod-text{font:20px/1.4 Neucha,cursive;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 14px}
 .mod-media-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;align-items:flex-start}
 .mod-preview{display:block;max-width:100%;max-height:320px;width:auto;height:auto;object-fit:contain;border-radius:8px;background:#14213f12;cursor:zoom-in}
@@ -243,6 +246,9 @@ const IMG = {
 let currentItem = null, opening = false, taskWish = null, selectedFiles = [];
 let sendResetTimer = null, inboxPromise = null;
 
+/* Счётчики запросов: защита от гонок при быстрых кликах / двойных «Обновить» */
+let taskSeq = 0, adminSeq = 0, surpriseSeq = 0, myGiftsSeq = 0;
+
 /* ---------- Blob-URL: учёт и освобождение ---------- */
 const blobUrls = {};
 function makeUrl(scope, blob) {
@@ -279,7 +285,6 @@ async function fetchBlob(url) {
   return res.blob();
 }
 
-/* Один общий запрос inbox на загрузку (музыка + последний сюрприз) */
 function getInbox(fresh = false) {
   if (fresh || !inboxPromise) {
     inboxPromise = api('POST', '/api/inbox', {}).catch(e => { inboxPromise = null; throw e; });
@@ -295,22 +300,32 @@ function toast(msg) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove('show'), 2200);
 }
-function openLightbox(el) {
+
+/* Lightbox берёт blob заново по URL, чтобы revokeScope('letter') его не ломал */
+async function openLightbox(el) {
+  const src = el.currentSrc || el.src;
+  if (!src) return;
   const lb = $('lightbox');
-  lb.innerHTML = '';
-  const c = el.cloneNode(true);
-  c.className = '';
-  c.removeAttribute('onclick');
-  c.style.cssText = 'max-width:100%;max-height:92vh;width:auto;height:auto;cursor:default';
-  if (c.tagName === 'VIDEO') { c.controls = true; c.onclick = e => e.stopPropagation(); }
-  lb.appendChild(c);
-  lb.classList.add('show');
+  try {
+    const blob = await (await fetch(src)).blob();
+    revokeScope('lightbox');
+    lb.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = makeUrl('lightbox', blob);
+    img.style.cssText = 'max-width:100%;max-height:92vh;width:auto;height:auto;cursor:default';
+    img.onclick = e => e.stopPropagation();
+    lb.appendChild(img);
+    lb.classList.add('show');
+  } catch {
+    toast('Не удалось открыть');
+  }
 }
 function closeLightbox() {
   const lb = $('lightbox');
   lb.querySelectorAll('video,audio').forEach(m => m.pause());
   lb.classList.remove('show');
   lb.innerHTML = '';
+  revokeScope('lightbox');
 }
 window.openLightbox = openLightbox;
 window.closeLightbox = closeLightbox;
@@ -387,9 +402,11 @@ function switchTab(id) {
 
 /* ---------- Сюрприз ---------- */
 async function loadSurprise(fresh = false) {
+  const seq = ++surpriseSeq;
   showState('loading');
   try {
     const data = await api('POST', '/api/surprise', {});
+    if (seq !== surpriseSeq) return;
     if (data.isAdmin) $('adminTabBtn').hidden = false;
     if (data.item) {
       currentItem = data.item;
@@ -397,6 +414,7 @@ async function loadSurprise(fresh = false) {
     } else {
       try {
         const inbox = await getInbox(fresh);
+        if (seq !== surpriseSeq) return;
         const items = inbox.items || [];
         if (items.length) {
           currentItem = items[0];
@@ -404,9 +422,11 @@ async function loadSurprise(fresh = false) {
           return;
         }
       } catch (e) { /* ignore */ }
+      if (seq !== surpriseSeq) return;
       showState('none');
     }
   } catch (e) {
+    if (seq !== surpriseSeq) return;
     if (e.status === 403) showState('banned');
     else showState('error');
   }
@@ -424,7 +444,7 @@ function showState(kind) {
     error: 'Не удалось загрузить. Попробуй ещё раз.',
   };
   $('stateText').textContent = texts[kind] || '...';
-  $('stateArt').src = IMG.owl;
+  if ($('stateArt').getAttribute('src') !== IMG.owl) $('stateArt').src = IMG.owl;
 }
 
 function showUnpack(item) {
@@ -547,11 +567,13 @@ async function sendThank() {
 
 /* ---------- Подарок (task) ---------- */
 async function loadTask() {
+  const seq = ++taskSeq;
   clearTimeout(sendResetTimer);
   $('sendEmpty').hidden = true;
   $('sendForm').hidden = true;
   try {
     const data = await api('POST', '/api/task', {});
+    if (seq !== taskSeq) return;
     if (!data.wish) {
       $('sendEmpty').hidden = false;
       return;
@@ -566,6 +588,7 @@ async function loadTask() {
     for (let i = 0; i < (taskWish.refs || 0); i++) {
       try {
         const blob = await fetchBlob(`/api/wish-media/${taskWish.id}/${i}`);
+        if (seq !== taskSeq) return;
         const img = document.createElement('img');
         img.src = makeUrl('refs', blob);
         img.style.cssText = 'max-width:120px;max-height:180px;border-radius:8px;cursor:zoom-in;object-fit:cover';
@@ -574,6 +597,7 @@ async function loadTask() {
       } catch (e) {}
     }
   } catch (e) {
+    if (seq !== taskSeq) return;
     $('sendEmpty').hidden = false;
   }
 }
@@ -638,12 +662,15 @@ async function sendGift() {
 const STATUS = {pending: 'на модерации', approved: 'одобрен', rejected: 'отклонён'};
 
 async function loadMyGifts() {
+  const seq = ++myGiftsSeq;
   $('myGiftsStatus').textContent = 'Загрузка...';
   try {
     const data = await api('GET', '/api/my/gifts');
+    if (seq !== myGiftsSeq) return;
     renderMyGifts(data);
     $('myGiftsStatus').textContent = '';
   } catch (e) {
+    if (seq !== myGiftsSeq) return;
     $('myGiftsStatus').textContent = 'Ошибка';
     toast('Ошибка: ' + e.message);
   }
@@ -680,33 +707,40 @@ function renderMyGifts(data) {
 }
 
 /* ---------- Модерация ---------- */
+const MOD_LABEL = {pending: 'на проверке', approved: 'одобрено', rejected: 'отклонено'};
+
 async function loadAdmin() {
+  const seq = ++adminSeq;
   $('adminStatus').textContent = 'Загрузка...';
   try {
     const data = await api('POST', '/api/admin/queue', {});
-    await renderAdminQueue(data);
+    if (seq !== adminSeq) return;
+    await renderAdminQueue(data, seq);
+    if (seq !== adminSeq) return;
     $('adminStatus').textContent = '';
   } catch (e) {
+    if (seq !== adminSeq) return;
     $('adminStatus').textContent = e.status === 403 ? 'Нет доступа' : 'Ошибка';
   }
 }
 
-async function renderAdminQueue(data) {
+async function renderAdminQueue(data, seq) {
   const q = $('modQueue');
   const pend = [
     ...(data.messages || []).filter(x => x.approved === 0).map(x => ({...x, entity: 'message'})),
     ...(data.gifts || []).filter(x => x.approved === 0).map(x => ({...x, entity: 'gift'})),
   ];
+  if (seq !== adminSeq) return;
   revokeScope('admin');
   if (!pend.length) {
     q.innerHTML = '<div class="mod-empty">Очередь пуста 🎉</div>';
     return;
   }
   const cards = await Promise.all(pend.map(renderAdminCard));
+  if (seq !== adminSeq) return;
   q.innerHTML = cards.join('');
 }
 
-/* Выбор тега по MIME-типу загруженного blob */
 function adminMediaTag(blob) {
   const url = makeUrl('admin', blob);
   const t = blob.type || '';
@@ -737,7 +771,7 @@ async function renderAdminCard(item) {
     <div class="mod-card" data-id="${id}" data-entity="${entity}">
       <div class="mod-meta">
         <strong>${esc(item.text || '')}</strong>
-        <span class="badge ${badge}">${badge === 'pending' ? 'на проверке' : badge}</span>
+        <span class="badge ${badge}">${MOD_LABEL[badge] || badge}</span>
       </div>
       ${media ? `<div class="mod-media-row">${media}</div>` : ''}
       <div class="mod-actions">
