@@ -1,0 +1,6 @@
+fastapi
+uvicorn[standard]
+aiogram
+sqlalchemy
+python-multipart
+python-dotenv
