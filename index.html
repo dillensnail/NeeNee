@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Новогодняя почта</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Neucha&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#14213f;--cream:#fff5e3;--candle:#f6bd60;--ink:#3a241c;--berry:#a92f35;--pine:#2f5d46}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;max-width:100%;overflow-x:hidden}
+body{min-height:100vh;padding:14px 14px 150px;color:var(--cream);font:18px/1.5 Neucha,cursive;letter-spacing:.3px;background:linear-gradient(#0d1630,var(--night) 50%,#34508a) fixed}
+h1,h2{font-family:Neucha,cursive;font-weight:400}
+h1{text-align:center;font-size:clamp(28px,8vw,36px);margin:4px 48px 10px;line-height:1.1}
+h2{color:var(--candle);font-size:24px;margin:16px 0 8px}
+img{-webkit-user-drag:none;max-width:100%}
+button{font:18px Neucha,cursive;border:0;border-radius:99px;padding:10px 16px;cursor:pointer;background:var(--candle);color:var(--ink);transition:transform .2s,opacity .2s;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+button:active{transform:scale(.95)}
+button:disabled{opacity:.5;cursor:default}
+input,textarea{width:100%;border:1px solid #3a241c44;border-radius:12px;padding:10px;font:inherit;background:#fffdf8;color:var(--ink);margin-bottom:8px}
+textarea{resize:vertical;min-height:80px}
+small{font-family:Nunito,system-ui,sans-serif;font-size:14px}
+.wrap{max-width:420px;margin:auto;position:relative;z-index:2}
+.center{text-align:center}
+.deco{position:fixed;pointer-events:none;z-index:1}
+.deco-tl{top:-10px;left:-10px;width:70px;transform-origin:top left;animation:swing 7s ease-in-out infinite}
+.deco-tr{top:-4px;right:4px;width:80px;transform-origin:top;animation:swing 6s ease-in-out infinite;transform:scaleX(-1)}
+.deco-bl{left:-8px;bottom:36px;width:80px;z-index:0}
+.deco-br{right:6px;bottom:30px;width:70px;transform-origin:bottom;animation:swing 5s ease-in-out infinite}
+.deco-sled{left:0;bottom:14px;width:150px;z-index:1;animation:ride 16s linear infinite}
+.deco-nuts{left:50%;top:4px;width:40px;transform:translateX(-50%);animation:float 5s ease-in-out infinite}
+.hill{position:fixed;left:-20%;right:-20%;bottom:-70px;height:150px;border-radius:50% 50% 0 0;background:#e9f0fb;z-index:0;pointer-events:none}
+@keyframes swing{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes float{50%{transform:translateY(-10px)}}
+@keyframes breathe{50%{transform:scale(1.04,1.02)}}
+@keyframes pop{from{opacity:0;transform:translateY(60px) scale(.5)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes ride{from{transform:translateX(-180px)}to{transform:translateX(105vw)}}
+@keyframes shake{0%,45%,90%,100%{transform:none}52%{transform:rotate(-4deg) scale(1.02)}59%{transform:rotate(4deg) translateY(-7px)}66%{transform:rotate(-3deg) translateY(-3px)}73%{transform:rotate(2deg)}81%{transform:rotate(-1deg)}}
+@keyframes lidoff{20%{transform:translateY(4%)}to{transform:translate(12%,-65%) rotate(18deg);opacity:0}}
+@keyframes spark{15%{opacity:1}to{transform:translate(var(--x),var(--y)) scale(.3) rotate(120deg);opacity:0}}
+@keyframes beat{50%{transform:scale(1.09)}}
+@keyframes sealPop{0%{transform:scale(1) rotate(0)}45%{transform:scale(1.4) rotate(-8deg)}100%{transform:scale(0) rotate(25deg);opacity:0}}
+.tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:0;background:#ffffff18;color:var(--cream);font-size:15px;padding:10px 8px}
+.tabs button.active{background:var(--candle);color:var(--ink)}
+.panel{display:none}
+.panel.active{display:block}
+.hero{display:block;margin:0 auto;max-width:78%;max-height:200px;border-radius:16px;animation:float 5s ease-in-out infinite;object-fit:contain}
+.hero.sleep{animation:breathe 3s ease-in-out infinite;transform-origin:bottom}
+.envelope{position:relative;display:block;width:min(280px,82%);aspect-ratio:1.45;margin:0 auto;padding:0;background:linear-gradient(180deg,#f4dfb3,#e8c98e);border-radius:10px;box-shadow:0 12px 30px #0006;cursor:pointer;border:0;overflow:visible;transition:transform .3s}
+.envelope:hover{transform:translateY(-3px)}
+.envelope .flap{position:absolute;top:0;left:0;right:0;height:55%;background:linear-gradient(180deg,#f0d9a8,#e3c280);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transition:transform .6s ease;border-radius:10px 10px 0 0;z-index:3}
+.envelope.open .flap{transform:rotateX(180deg)}
+.envelope .note{position:absolute;left:8%;right:8%;top:12%;bottom:12%;background:#fff center/cover no-repeat;border-radius:6px;transition:transform 1s cubic-bezier(.3,1.3,.5,1) .4s;z-index:2;box-shadow:0 4px 12px #0003}
+.envelope.open .note{transform:translateY(-55%) scale(1.02);z-index:4}
+.envelope .seal{position:absolute;left:50%;top:55%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;background:#a92f35 center/cover no-repeat;border:3px solid #fff5e3;box-shadow:0 4px 12px #0005;z-index:5;animation:beat 1.6s ease-in-out infinite}
+.envelope.open .seal{animation:sealPop .4s ease-out forwards}
+.envelope .hint{position:absolute;bottom:-32px;left:0;right:0;text-align:center;font-size:14px;color:var(--cream);opacity:.8}
+.gift{position:relative;display:block;width:min(240px,72%);margin:6px auto;padding:0;background:none;border:0;border-radius:0;cursor:pointer;animation:shake 2.4s ease-in-out infinite;transform-origin:50% 95%}
+.gift img{display:block;width:100%;height:auto;border-radius:16px}
+.gift.open{animation:none;filter:drop-shadow(0 0 26px #ffd98a);transition:filter .5s}
+.gift.open img{animation:lidoff 1.1s cubic-bezier(.3,.6,.3,1) forwards}
+.gift-shadow{position:absolute;bottom:-10px;left:10%;right:10%;height:14px;background:radial-gradient(ellipse at center,#0006,transparent 70%);border-radius:50%}
+.letter,.card{background:var(--cream);color:var(--ink);border-radius:14px;padding:18px;box-shadow:0 12px 30px #0006;margin-bottom:12px;position:relative;animation:rise 1.1s cubic-bezier(.16,.9,.3,1) both}
+.letter{margin-top:66px}
+.peek{position:absolute;top:-72px;right:8px;height:84px;width:auto;border-radius:12px;animation:float 5s ease-in-out infinite;z-index:2;object-fit:contain}
+.old-note{display:block;opacity:.65;margin-bottom:6px}
+.letter-text{font-family:Neucha,cursive;font-size:23px;line-height:32px;min-height:128px;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;background:repeating-linear-gradient(transparent 0 31px,#a92f3530 31px 32px);cursor:pointer;max-height:200px;overflow:hidden;transition:max-height .4s ease}
+.letter-text.expanded{max-height:none}
+.art{width:100%;max-height:340px;object-fit:contain;border-radius:8px;cursor:zoom-in;display:block;margin:8px auto}
+.frame{position:relative;display:inline-block;max-width:100%;margin:22px auto 8px;padding:8px;background:linear-gradient(135deg,#f6bd60,#d99a3f);border-radius:12px;box-shadow:0 8px 24px #0005;line-height:0;animation:pop .9s cubic-bezier(.2,1.3,.4,1)}
+.frame .art{margin:0;border-radius:6px}
+#thankBlock{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}
+#thankInput{display:block;width:100%;min-width:0;min-height:100px;resize:vertical;margin:0;font-family:Nunito,system-ui,sans-serif;font-size:15px}
+#sendThankBtn{width:100%;margin:0}
+#thankedNote{margin-top:12px}
+.red{background:var(--berry);color:#fff}
+.green{background:var(--pine);color:#fff}
+.preview-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.preview-item{position:relative;width:90px;height:90px;border-radius:8px;overflow:hidden;background:#3a241c14}
+.preview-item img,.preview-item video{width:100%;height:100%;object-fit:cover}
+.preview-item .rm{position:absolute;top:2px;right:2px;width:22px;height:22px;padding:0;border-radius:50%;background:var(--berry);color:#fff;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center}
+.mod-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px;flex-wrap:wrap}
+.mod-head h2{margin:0}
+.mod-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mod-tools span{font-size:13px;color:var(--cream)}
+.mod-card{background:var(--cream);color:var(--ink);border-radius:14px;padding:15px;margin:0 0 14px;box-shadow:0 10px 24px #0005}
+.mod-meta{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;font:14px Nunito,system-ui,sans-serif;margin-bottom:10px}
+.mod-meta strong{width:100%;font-size:16px}
+.mod-text{font:20px/1.4 Neucha,cursive;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 14px}
+.mod-media-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;align-items:flex-start}
+.mod-preview{display:block;max-width:100%;max-height:320px;width:auto;height:auto;object-fit:contain;border-radius:8px;background:#14213f12;cursor:zoom-in}
+video.mod-preview,audio.mod-preview{cursor:default}
+audio.mod-preview{width:100%}
+.mod-actions{display:flex;gap:10px;margin-top:12px}
+.mod-actions button{flex:1;min-width:0;padding:15px 10px;font-size:18px;border-radius:12px;color:#fff}
+.mod-actions .approve{background:var(--pine)}
+.mod-actions .reject{background:var(--berry)}
+.mod-empty{text-align:center;padding:28px 12px;background:#ffffff16;border:1px dashed #fff6;border-radius:14px;color:var(--cream)}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font:13px Nunito,system-ui,sans-serif;background:#3a241c14}
+.badge.pending{background:#f6bd60;color:var(--ink)}
+.badge.approved{background:var(--pine);color:#fff}
+.badge.rejected{background:var(--berry);color:#fff}
+#lightbox{display:none;position:fixed;inset:0;z-index:20;background:#0d1630f2;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
+#lightbox.show{display:flex}
+#lightbox>*{max-width:100%;max-height:92vh;border-radius:8px}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#musicBtn{position:fixed;left:10px;top:10px;z-index:19;width:44px;height:44px;padding:0;background:#ffffff1f;color:var(--cream);border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,100px);background:var(--cream);color:var(--ink);padding:10px 18px;border-radius:99px;font-size:16px;box-shadow:0 6px 20px #0006;z-index:30;opacity:0;transition:transform .3s,opacity .3s;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1}
+.spark{position:fixed;left:50%;top:52%;width:9px;height:9px;background:#ffe3a7;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);z-index:15;pointer-events:none;opacity:0;animation:spark 1.5s ease-out forwards}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<img class="deco deco-tl" src="https://i.postimg.cc/rmMj7DHf/bbcd2d65f7de060e3e905c16869ee0e2.jpg" alt="">
+<img class="deco deco-tr" src="https://i.postimg.cc/rmMj7DHf/bbcd2d65f7de060e3e905c16869ee0e2.jpg" alt="">
+<div class="hill"></div>
+<img class="deco deco-bl" src="https://i.postimg.cc/85N4x7Y0/af026c767e36b0418d51378d195463fb.jpg" alt="">
+<img class="deco deco-br" src="https://i.postimg.cc/ZR4HXWQf/95fec336c49e0c7274a90f462fd2f048.jpg" alt="">
+<img class="deco deco-sled" src="https://i.postimg.cc/76w9j5Rt/8ad04246a2bba7690322fcf8fe67841d.jpg" alt="">
+<img class="deco deco-nuts" src="https://i.postimg.cc/G2dK64fz/470ae707f00ced6f77ee078e61f5e775.jpg" alt="">
+
+<canvas id="snow"></canvas>
+<button id="musicBtn" hidden>🎵</button>
+<div id="lightbox" onclick="closeLightbox()"></div>
+<div id="toast"></div>
+
+<div class="wrap">
+  <h1>Новогодняя почта</h1>
+  <div class="tabs">
+    <button class="active" data-tab="userTab">Сюрприз</button>
+    <button data-tab="sendTab">Подарок</button>
+    <button data-tab="myGiftsTab">Мои подарки</button>
+    <button id="adminTabBtn" data-tab="adminTab" hidden>Модерация</button>
+  </div>
+
+  <div id="userTab" class="panel active">
+    <div id="stateCard" class="center">
+      <img id="stateArt" class="hero" src="https://i.postimg.cc/Zq3sGt5R/5bb9558f3b421323c1ef9f701ed4301c.jpg" alt="">
+      <p id="stateText">Загрузка...</p>
+      <button id="retryBtn">Обновить</button>
+    </div>
+    <div id="unpackCard" class="center" hidden>
+      <img id="courier" class="hero" src="https://i.postimg.cc/Zq3sGt5R/5bb9558f3b421323c1ef9f701ed4301c.jpg" alt="">
+      <p id="unpackHint"></p>
+      <button class="envelope" id="envelope" aria-label="Открыть" hidden>
+        <div class="flap"></div>
+        <div class="note"></div>
+        <div class="seal"></div>
+        <div class="hint">Нажми, чтобы открыть</div>
+      </button>
+      <button class="gift" id="gift" aria-label="Открыть" hidden>
+        <img id="giftImg" src="https://i.postimg.cc/MGR3C2pH/7c3960cd50e8a38338923e845257e96a.jpg" alt="Подарок">
+        <div class="gift-shadow"></div>
+      </button>
+    </div>
+    <div class="letter" id="surpriseCard" hidden>
+      <img id="peek" class="peek" src="https://i.postimg.cc/mDBjKPn8/4403d52d77b5b87b86464115aa56cab3.jpg" alt="">
+      <small id="oldNote" class="old-note" hidden>Последнее полученное</small>
+      <div id="mediaBox"></div>
+      <p class="letter-text" id="surpriseText"></p>
+      <div id="thankBlock">
+        <textarea id="thankInput" rows="2" maxlength="240" placeholder="Напиши анонимное спасибо..."></textarea>
+        <button id="sendThankBtn">Отправить спасибо</button>
+      </div>
+      <div id="thankedNote" class="center" hidden>
+        <img class="hero sleep" src="https://i.postimg.cc/mDBjKPn8/4403d52d77b5b87b86464115aa56cab3.jpg" alt="">
+        <p>Благодарность отправлена анонимно.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="sendTab" class="panel">
+    <div id="sendEmpty" class="card center" hidden>
+      <img class="hero" src="https://i.postimg.cc/Zq3sGt5R/5bb9558f3b421323c1ef9f701ed4301c.jpg" alt="">
+      <p>Сначала возьми желание в боте:</p>
+      <p style="font-family:Nunito;font-size:15px;opacity:.85">«🎁 Сыграть в тайного Санту» или «🎅 Побыть дополнительно Сантой»</p>
+    </div>
+    <div id="sendForm" hidden>
+      <div class="card">
+        <h2 style="margin-top:0;color:var(--berry)">Желание:</h2>
+        <p id="wishText" style="white-space:pre-wrap;overflow-wrap:anywhere;font-family:Neucha,cursive;font-size:22px"></p>
+        <div id="wishRefs" class="preview-row"></div>
+      </div>
+      <textarea id="giftText" rows="3" maxlength="900" placeholder="Слова к подарку..."></textarea>
+      <input id="giftCredit" maxlength="80" placeholder="Если работа не твоя — укажи автора (без @ и ссылок)">
+      <input id="giftFiles" type="file" multiple accept="image/*,video/*,audio/*">
+      <small style="color:var(--cream);display:block;margin-bottom:6px">До 10 файлов, каждый до 20 МБ</small>
+      <div id="sendPreview" class="preview-row"></div>
+      <button id="sendGiftBtn">Отправить подарок</button>
+      <p id="sendStatus" class="center"></p>
+    </div>
+  </div>
+
+  <div id="myGiftsTab" class="panel">
+    <div class="mod-head">
+      <h2>Мои подарки</h2>
+      <div class="mod-tools">
+        <button id="myGiftsRefresh">Обновить</button>
+        <span id="myGiftsStatus"></span>
+      </div>
+    </div>
+    <div id="myGiftsList"></div>
+  </div>
+
+  <div id="adminTab" class="panel">
+    <div class="mod-head">
+      <h2>Модерация</h2>
+      <div class="mod-tools">
+        <button id="refreshBtn">Обновить</button>
+        <span id="adminStatus"></span>
+      </div>
+    </div>
+    <div id="modQueue"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================ */
+const tg = window.Telegram?.WebApp;
+const INIT = tg?.initData || '';
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const IMG = {
+  owl:       'https://i.postimg.cc/Zq3sGt5R/5bb9558f3b421323c1ef9f701ed4301c.jpg',
+  gift:      'https://i.postimg.cc/MGR3C2pH/7c3960cd50e8a38338923e845257e96a.jpg',
+  letter:    'https://i.postimg.cc/bJpg4Z59/4b8957ec4ec94c3120f7524e30d10ca0.jpg',
+  cat:       'https://i.postimg.cc/mDBjKPn8/4403d52d77b5b87b86464115aa56cab3.jpg',
+  nuts:      'https://i.postimg.cc/G2dK64fz/470ae707f00ced6f77ee078e61f5e775.jpg',
+  snowman:   'https://i.postimg.cc/ZR4HXWQf/95fec336c49e0c7274a90f462fd2f048.jpg',
+  dog:       'https://i.postimg.cc/76w9j5Rt/8ad04246a2bba7690322fcf8fe67841d.jpg',
+  tree:      'https://i.postimg.cc/85N4x7Y0/af026c767e36b0418d51378d195463fb.jpg',
+  mistletoe: 'https://i.postimg.cc/rmMj7DHf/bbcd2d65f7de060e3e905c16869ee0e2.jpg',
+};
+
+let currentItem = null, opening = false, taskWish = null, selectedFiles = [];
+let sendResetTimer = null, inboxPromise = null;
+
+/* ---------- Blob-URL: учёт и освобождение ---------- */
+const blobUrls = {};
+function makeUrl(scope, blob) {
+  const u = URL.createObjectURL(blob);
+  (blobUrls[scope] ||= []).push(u);
+  return u;
+}
+function revokeScope(scope) {
+  (blobUrls[scope] || []).forEach(u => URL.revokeObjectURL(u));
+  blobUrls[scope] = [];
+}
+
+/* ---------- API ---------- */
+async function api(method, path, body) {
+  const headers = {'X-Init-Data': INIT};
+  let b = body;
+  if (body && !(body instanceof FormData) && typeof body === 'object') {
+    headers['Content-Type'] = 'application/json';
+    b = JSON.stringify(body);
+  }
+  const res = await fetch(path, {method, headers, body: b});
+  if (!res.ok) {
+    const err = new Error(res.statusText || ('HTTP ' + res.status));
+    err.status = res.status;
+    throw err;
+  }
+  const ct = res.headers.get('content-type') || '';
+  return ct.includes('application/json') ? res.json() : res.text();
+}
+
+async function fetchBlob(url) {
+  const res = await fetch(url, {headers: {'X-Init-Data': INIT}});
+  if (!res.ok) throw new Error('media ' + res.status);
+  return res.blob();
+}
+
+/* Один общий запрос inbox на загрузку (музыка + последний сюрприз) */
+function getInbox(fresh = false) {
+  if (fresh || !inboxPromise) {
+    inboxPromise = api('POST', '/api/inbox', {}).catch(e => { inboxPromise = null; throw e; });
+  }
+  return inboxPromise;
+}
+
+/* ---------- Утилиты ---------- */
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function openLightbox(el) {
+  const lb = $('lightbox');
+  lb.innerHTML = '';
+  const c = el.cloneNode(true);
+  c.className = '';
+  c.removeAttribute('onclick');
+  c.style.cssText = 'max-width:100%;max-height:92vh;width:auto;height:auto;cursor:default';
+  if (c.tagName === 'VIDEO') { c.controls = true; c.onclick = e => e.stopPropagation(); }
+  lb.appendChild(c);
+  lb.classList.add('show');
+}
+function closeLightbox() {
+  const lb = $('lightbox');
+  lb.querySelectorAll('video,audio').forEach(m => m.pause());
+  lb.classList.remove('show');
+  lb.innerHTML = '';
+}
+window.openLightbox = openLightbox;
+window.closeLightbox = closeLightbox;
+
+function spawnSparks(n = 24) {
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const a = Math.random() * Math.PI * 2, d = 80 + Math.random() * 140;
+    s.style.setProperty('--x', Math.cos(a) * d + 'px');
+    s.style.setProperty('--y', Math.sin(a) * d + 'px');
+    s.style.animationDelay = (Math.random() * .2) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1800);
+  }
+}
+
+/* ---------- Снег ---------- */
+function initSnow() {
+  const c = $('snow'), ctx = c.getContext('2d');
+  let w, h, flakes = [];
+  function resize() {
+    w = c.width = innerWidth; h = c.height = innerHeight;
+    flakes = Array.from({length: 70}, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: 1 + Math.random() * 3, s: .4 + Math.random() * .9,
+      d: Math.random() * Math.PI * 2,
+    }));
+  }
+  resize(); addEventListener('resize', resize);
+  (function tick() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of flakes) {
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+      f.y += f.s; f.x += Math.sin(f.d) * .5; f.d += .01;
+      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+    }
+    requestAnimationFrame(tick);
+  })();
+}
+
+/* ---------- Музыка ---------- */
+let song = null, musicOff = false;
+async function initMusic() {
+  try {
+    const inbox = await getInbox();
+    if (!inbox.music) return;
+    const blob = await fetchBlob('/api/music');
+    song = new Audio(URL.createObjectURL(blob));
+    song.loop = true; song.volume = .5;
+    const b = $('musicBtn');
+    b.hidden = false;
+    const show = () => b.textContent = song.paused ? '🔇' : '🎵';
+    show();
+    song.onplay = song.onpause = show;
+    b.onclick = () => {
+      if (song.paused) { musicOff = false; song.play().catch(() => {}); }
+      else { musicOff = true; song.pause(); }
+    };
+    document.addEventListener('click', () => { if (!musicOff && song.paused) song.play().catch(() => {}); }, {once: true});
+    song.play().catch(() => {});
+  } catch (e) { /* нет музыки */ }
+}
+
+/* ---------- Вкладки ---------- */
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === id));
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  if (id === 'myGiftsTab') loadMyGifts();
+  if (id === 'adminTab') loadAdmin();
+  if (id === 'sendTab') loadTask();
+}
+
+/* ---------- Сюрприз ---------- */
+async function loadSurprise(fresh = false) {
+  showState('loading');
+  try {
+    const data = await api('POST', '/api/surprise', {});
+    if (data.isAdmin) $('adminTabBtn').hidden = false;
+    if (data.item) {
+      currentItem = data.item;
+      showUnpack(data.item);
+    } else {
+      try {
+        const inbox = await getInbox(fresh);
+        const items = inbox.items || [];
+        if (items.length) {
+          currentItem = items[0];
+          await showLetter(currentItem, true);
+          return;
+        }
+      } catch (e) { /* ignore */ }
+      showState('none');
+    }
+  } catch (e) {
+    if (e.status === 403) showState('banned');
+    else showState('error');
+  }
+}
+
+function showState(kind) {
+  $('stateCard').hidden = false;
+  $('unpackCard').hidden = true;
+  $('surpriseCard').hidden = true;
+  $('retryBtn').hidden = kind === 'loading';
+  const texts = {
+    loading: 'Загрузка...',
+    none: 'Пока для тебя нет новых сюрпризов. Загляни позже или загадай желание в боте!',
+    banned: 'Доступ к боту закрыт.',
+    error: 'Не удалось загрузить. Попробуй ещё раз.',
+  };
+  $('stateText').textContent = texts[kind] || '...';
+  $('stateArt').src = IMG.owl;
+}
+
+function showUnpack(item) {
+  $('stateCard').hidden = true;
+  $('unpackCard').hidden = false;
+  $('surpriseCard').hidden = true;
+  if (item.kind === 'message') {
+    $('envelope').hidden = false;
+    $('gift').hidden = true;
+    $('unpackHint').textContent = 'Вам письмо! Нажмите на конверт.';
+    $('envelope').classList.remove('open');
+    $('envelope').querySelector('.note').style.backgroundImage = `url(${IMG.letter})`;
+    $('envelope').querySelector('.seal').style.backgroundImage = `url(${IMG.nuts})`;
+    $('envelope').onclick = openEnvelope;
+  } else {
+    $('envelope').hidden = true;
+    $('gift').hidden = false;
+    $('unpackHint').textContent = 'Вам подарок! Нажмите на коробку.';
+    $('gift').classList.remove('open');
+    $('gift').onclick = openGift;
+  }
+}
+
+async function openEnvelope() {
+  if (opening) return;
+  opening = true;
+  try {
+    $('envelope').classList.add('open');
+    spawnSparks(24);
+    await sleep(1400);
+    await showLetter(currentItem);
+  } finally { opening = false; }
+}
+async function openGift() {
+  if (opening) return;
+  opening = true;
+  try {
+    $('gift').classList.add('open');
+    spawnSparks(28);
+    await sleep(1400);
+    await showLetter(currentItem);
+  } finally { opening = false; }
+}
+
+async function showLetter(item, isOld = false) {
+  $('stateCard').hidden = true;
+  $('unpackCard').hidden = true;
+  $('surpriseCard').hidden = false;
+  $('oldNote').hidden = !isOld;
+  $('surpriseText').textContent = item.text || '';
+  $('surpriseText').classList.remove('expanded');
+  revokeScope('letter');
+  const mb = $('mediaBox');
+  mb.innerHTML = '';
+  if (item.kind === 'gift' && item.parts?.length) {
+    for (const part of item.parts) {
+      try {
+        const blob = await fetchBlob(`/api/media/${item.id}/${part.id}`);
+        mb.appendChild(renderMedia(makeUrl('letter', blob), part.kind));
+      } catch (e) { /* пропуск */ }
+    }
+  }
+  if (item.thanked) {
+    $('thankBlock').hidden = true;
+    $('thankedNote').hidden = false;
+  } else {
+    $('thankBlock').hidden = false;
+    $('thankedNote').hidden = true;
+    $('thankInput').value = '';
+  }
+}
+
+function renderMedia(url, kind) {
+  if (kind === 'audio' || kind === 'voice') {
+    const a = document.createElement('audio');
+    a.src = url; a.controls = true;
+    a.style.cssText = 'width:100%;margin-top:10px';
+    return a;
+  }
+  if (kind === 'document') {
+    const a = document.createElement('a');
+    a.href = url; a.download = 'podarok';
+    a.textContent = '📎 Скачать файл';
+    a.style.cssText = 'display:block;margin:12px auto;text-align:center;color:var(--ink);font-family:Nunito;font-size:16px';
+    return a;
+  }
+  const isVideo = kind !== 'photo';
+  const m = isVideo ? document.createElement('video') : document.createElement('img');
+  m.className = 'art'; m.src = url;
+  if (isVideo) {
+    m.playsInline = true;
+    if (kind === 'animation') { m.autoplay = true; m.loop = true; m.muted = true; }
+    else m.controls = true;
+  } else {
+    m.onclick = () => openLightbox(m);
+  }
+  const frame = document.createElement('div');
+  frame.className = 'frame';
+  frame.appendChild(m);
+  return frame;
+}
+
+async function sendThank() {
+  const text = $('thankInput').value.trim();
+  if (!text) { toast('Напиши хоть что-нибудь'); return; }
+  if (!currentItem) return;
+  $('sendThankBtn').disabled = true;
+  try {
+    await api('POST', '/api/thank-santa', {kind: currentItem.kind, itemId: currentItem.id, note: text});
+    $('thankBlock').hidden = true;
+    $('thankedNote').hidden = false;
+    toast('Спасибо отправлено!');
+  } catch (e) {
+    toast('Ошибка: ' + (e.status === 404 ? 'уже отправлено' : e.message));
+    if (e.status === 404) { $('thankBlock').hidden = true; $('thankedNote').hidden = false; }
+  } finally {
+    $('sendThankBtn').disabled = false;
+  }
+}
+
+/* ---------- Подарок (task) ---------- */
+async function loadTask() {
+  clearTimeout(sendResetTimer);
+  $('sendEmpty').hidden = true;
+  $('sendForm').hidden = true;
+  try {
+    const data = await api('POST', '/api/task', {});
+    if (!data.wish) {
+      $('sendEmpty').hidden = false;
+      return;
+    }
+    taskWish = data.wish;
+    $('wishText').textContent = taskWish.text;
+    $('sendForm').hidden = false;
+    $('sendStatus').textContent = '';
+    const refs = $('wishRefs');
+    refs.innerHTML = '';
+    revokeScope('refs');
+    for (let i = 0; i < (taskWish.refs || 0); i++) {
+      try {
+        const blob = await fetchBlob(`/api/wish-media/${taskWish.id}/${i}`);
+        const img = document.createElement('img');
+        img.src = makeUrl('refs', blob);
+        img.style.cssText = 'max-width:120px;max-height:180px;border-radius:8px;cursor:zoom-in;object-fit:cover';
+        img.onclick = () => openLightbox(img);
+        refs.appendChild(img);
+      } catch (e) {}
+    }
+  } catch (e) {
+    $('sendEmpty').hidden = false;
+  }
+}
+
+function renderPreview() {
+  const box = $('sendPreview');
+  box.innerHTML = '';
+  revokeScope('preview');
+  selectedFiles.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'preview-item';
+    const url = makeUrl('preview', f);
+    if (f.type.startsWith('video/')) {
+      const v = document.createElement('video'); v.src = url; v.muted = true; v.playsInline = true; div.appendChild(v);
+    } else if (f.type.startsWith('audio/')) {
+      const a = document.createElement('audio'); a.src = url; a.controls = true; div.appendChild(a);
+    } else {
+      const img = document.createElement('img'); img.src = url; div.appendChild(img);
+    }
+    const rm = document.createElement('button');
+    rm.className = 'rm'; rm.type = 'button'; rm.textContent = '×';
+    rm.onclick = () => { selectedFiles.splice(i, 1); renderPreview(); };
+    div.appendChild(rm);
+    box.appendChild(div);
+  });
+}
+
+async function sendGift() {
+  const text = $('giftText').value.trim();
+  const credit = $('giftCredit').value.trim();
+  if (!text && !selectedFiles.length) { toast('Добавь текст или файл'); return; }
+  if (selectedFiles.length > 10) { toast('Не больше 10 файлов'); return; }
+  if (selectedFiles.some(f => f.size > 20 * 1024 * 1024)) { toast('Файл больше 20 МБ'); return; }
+  $('sendGiftBtn').disabled = true;
+  $('sendStatus').textContent = 'Отправляем...';
+  try {
+    const fd = new FormData();
+    fd.append('text', text);
+    if (credit) fd.append('credit', credit);
+    selectedFiles.forEach(f => fd.append('files', f));
+    await api('POST', '/api/send-gift', fd);
+    $('sendStatus').textContent = 'Подарок отправлен! 🎄';
+    $('giftText').value = '';
+    $('giftCredit').value = '';
+    $('giftFiles').value = '';
+    selectedFiles = [];
+    renderPreview();
+    taskWish = null;
+    clearTimeout(sendResetTimer);
+    sendResetTimer = setTimeout(() => { $('sendForm').hidden = true; $('sendEmpty').hidden = false; }, 2200);
+  } catch (e) {
+    const msgs = {400: 'Проверь текст и подпись автора: без @ и ссылок', 404: 'Желание уже закрыто',
+      409: 'Подарок уже отправлен', 413: 'Файл слишком большой', 422: 'Не больше 10 файлов',
+      502: 'Telegram не принял файл, попробуй другой формат'};
+    $('sendStatus').textContent = 'Ошибка: ' + (msgs[e.status] || e.message);
+  } finally {
+    $('sendGiftBtn').disabled = false;
+  }
+}
+
+/* ---------- Мои подарки ---------- */
+const STATUS = {pending: 'на модерации', approved: 'одобрен', rejected: 'отклонён'};
+
+async function loadMyGifts() {
+  $('myGiftsStatus').textContent = 'Загрузка...';
+  try {
+    const data = await api('GET', '/api/my/gifts');
+    renderMyGifts(data);
+    $('myGiftsStatus').textContent = '';
+  } catch (e) {
+    $('myGiftsStatus').textContent = 'Ошибка';
+    toast('Ошибка: ' + e.message);
+  }
+}
+
+function renderMyGifts(data) {
+  const out = data.outgoing || [];
+  const inn = data.incoming || [];
+  let html = '';
+  if (out.length) {
+    html += '<h2>Отправленные</h2>';
+    html += out.map(g => `
+      <div class="mod-card">
+        <div class="mod-meta">
+          <strong>Кому: ${esc(g.peer || '—')}</strong>
+          <span class="badge ${esc(g.status)}">${esc(STATUS[g.status] || g.status)}</span>
+        </div>
+        <div class="mod-text">${esc(g.text)}</div>
+      </div>`).join('');
+  }
+  if (inn.length) {
+    html += '<h2>Полученные</h2>';
+    html += inn.map(g => `
+      <div class="mod-card">
+        <div class="mod-meta">
+          <strong>От: ${esc(g.peer || '—')}</strong>
+          <span class="badge approved">получен</span>
+        </div>
+        <div class="mod-text">${esc(g.text)}</div>
+      </div>`).join('');
+  }
+  if (!out.length && !inn.length) html = '<div class="mod-empty">Пока ничего нет.</div>';
+  $('myGiftsList').innerHTML = html;
+}
+
+/* ---------- Модерация ---------- */
+async function loadAdmin() {
+  $('adminStatus').textContent = 'Загрузка...';
+  try {
+    const data = await api('POST', '/api/admin/queue', {});
+    await renderAdminQueue(data);
+    $('adminStatus').textContent = '';
+  } catch (e) {
+    $('adminStatus').textContent = e.status === 403 ? 'Нет доступа' : 'Ошибка';
+  }
+}
+
+async function renderAdminQueue(data) {
+  const q = $('modQueue');
+  const pend = [
+    ...(data.messages || []).filter(x => x.approved === 0).map(x => ({...x, entity: 'message'})),
+    ...(data.gifts || []).filter(x => x.approved === 0).map(x => ({...x, entity: 'gift'})),
+  ];
+  revokeScope('admin');
+  if (!pend.length) {
+    q.innerHTML = '<div class="mod-empty">Очередь пуста 🎉</div>';
+    return;
+  }
+  const cards = await Promise.all(pend.map(renderAdminCard));
+  q.innerHTML = cards.join('');
+}
+
+/* Выбор тега по MIME-типу загруженного blob */
+function adminMediaTag(blob) {
+  const url = makeUrl('admin', blob);
+  const t = blob.type || '';
+  if (t.startsWith('video/')) return `<video class="mod-preview" src="${url}" controls playsinline></video>`;
+  if (t.startsWith('audio/')) return `<audio class="mod-preview" src="${url}" controls></audio>`;
+  return `<img class="mod-preview" src="${url}" onclick="openLightbox(this)" alt="">`;
+}
+
+async function renderAdminCard(item) {
+  const id = Number(item.id);
+  const entity = item.entity === 'gift' ? 'gift' : 'message';
+  let media = '';
+  try {
+    if (entity === 'message' && ['photo', 'video', 'animation'].includes(item.content_type)) {
+      const blob = await fetchBlob(`/api/admin/media/message/${id}`);
+      media = adminMediaTag(blob);
+    } else if (entity === 'gift' && item.parts) {
+      for (let i = 0; i < item.parts; i++) {
+        try {
+          const blob = await fetchBlob(`/api/admin/media/gift/${id}?part=${i}`);
+          media += adminMediaTag(blob);
+        } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  const badge = item.approved === 1 ? 'approved' : item.approved === -1 ? 'rejected' : 'pending';
+  return `
+    <div class="mod-card" data-id="${id}" data-entity="${entity}">
+      <div class="mod-meta">
+        <strong>${esc(item.text || '')}</strong>
+        <span class="badge ${badge}">${badge === 'pending' ? 'на проверке' : badge}</span>
+      </div>
+      ${media ? `<div class="mod-media-row">${media}</div>` : ''}
+      <div class="mod-actions">
+        <button class="approve" data-action="approve" data-entity="${entity}" data-id="${id}">Одобрить</button>
+        <button class="reject" data-action="reject" data-entity="${entity}" data-id="${id}">Отклонить</button>
+      </div>
+    </div>`;
+}
+
+/* ---------- ИНИТ ---------- */
+async function init() {
+  if (tg) { tg.ready(); tg.expand(); }
+  initSnow();
+
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  $('retryBtn').onclick = () => loadSurprise(true);
+  $('sendThankBtn').onclick = sendThank;
+  $('surpriseText').onclick = () => $('surpriseText').classList.toggle('expanded');
+  $('sendGiftBtn').onclick = sendGift;
+  $('giftFiles').onchange = () => {
+    selectedFiles = selectedFiles.concat(Array.from($('giftFiles').files));
+    $('giftFiles').value = '';
+    renderPreview();
+  };
+  $('myGiftsRefresh').onclick = loadMyGifts;
+  $('refreshBtn').onclick = loadAdmin;
+
+  $('modQueue').onclick = async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const {action, entity, id} = btn.dataset;
+    btn.disabled = true;
+    try {
+      await api('POST', '/api/admin/moderate', {entity, entityId: Number(id), action});
+      btn.closest('.mod-card').remove();
+      toast(action === 'approve' ? 'Одобрено ✅' : 'Отклонено ↩️');
+      if (!$('modQueue').children.length) $('modQueue').innerHTML = '<div class="mod-empty">Очередь пуста 🎉</div>';
+    } catch (err) {
+      toast('Ошибка: ' + err.message);
+      btn.disabled = false;
+    }
+  };
+
+  initMusic();
+  await loadSurprise();
+}
+
+init();
+</script>
+</body>
+</html>
